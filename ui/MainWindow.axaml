@@ -1,0 +1,227 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:Vapor.UI"
+        x:Class="Vapor.UI.MainWindow"
+        Title="Vapor Messenger"
+        Width="1000" Height="700"
+        Icon="logo.png"
+        WindowStartupLocation="CenterScreen"
+        ExtendClientAreaToDecorationsHint="True"
+        Background="Transparent">
+
+    <Window.Styles>
+        <Style Selector="Arc#RadarArc.scanning">
+            <Style.Animations>
+                <Animation Duration="0:0:2" IterationCount="Infinite">
+                    <KeyFrame Cue="0%">
+                        <Setter Property="RotateTransform.Angle" Value="0"/>
+                    </KeyFrame>
+                    <KeyFrame Cue="100%">
+                        <Setter Property="RotateTransform.Angle" Value="360"/>
+                    </KeyFrame>
+                </Animation>
+            </Style.Animations>
+        </Style>
+    </Window.Styles>
+
+    <Grid>
+        <!-- BACKGROUND LAYER: Subtle Aura -->
+        <Canvas IsHitTestVisible="False">
+            <Ellipse Fill="#208B5CF6" Width="600" Height="600" Margin="-200,-200,0,0">
+                <Ellipse.Effect>
+                    <BlurEffect Radius="100"/>
+                </Ellipse.Effect>
+            </Ellipse>
+            <Ellipse Fill="#1506B6D4" Width="500" Height="500" Margin="600,300,0,0">
+                <Ellipse.Effect>
+                    <BlurEffect Radius="100"/>
+                </Ellipse.Effect>
+            </Ellipse>
+        </Canvas>
+
+        <!-- START PAGE -->
+        <Grid Name="StartPage" VerticalAlignment="Center" HorizontalAlignment="Center">
+            <StackPanel Spacing="30" Width="400">
+                <StackPanel HorizontalAlignment="Center">
+                    <TextBlock Text="VAPOR" FontSize="64" FontWeight="Black" LetterSpacing="10" 
+                               HorizontalAlignment="Center" Foreground="#FFFFFF">
+                        <TextBlock.Effect>
+                            <DropShadowEffect Color="#8B5CF6" BlurRadius="20" OffsetX="0" OffsetY="0" Opacity="0.5"/>
+                        </TextBlock.Effect>
+                    </TextBlock>
+                    <TextBlock Text="PEER-TO-PEER ENCRYPTED NETWORK" FontSize="11" FontWeight="SemiBold" 
+                               Foreground="#8B5CF6" HorizontalAlignment="Center" LetterSpacing="2"/>
+                </StackPanel>
+                
+                <Border Classes="Glass" Padding="40">
+                    <StackPanel Spacing="20">
+                        <TextBlock Text="Your identity is stored locally in an AES-256-GCM vault. Zero plaintext data touches the disk." 
+                                   TextWrapping="Wrap" TextAlignment="Center" Foreground="#94A3B8" FontSize="13"/>
+                        <Button Classes="Primary" Content="CONNECT NODE" Click="OnRegisterClick" 
+                                Height="60" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" 
+                                VerticalContentAlignment="Center" FontSize="18"/>
+                        <TextBlock Name="ErrorText" Foreground="#F87171" FontSize="12" HorizontalAlignment="Center" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </Grid>
+
+        <!-- DASHBOARD PAGE -->
+        <Grid Name="DashboardPage" IsVisible="False" RowDefinitions="Auto,*" Margin="60">
+            <!-- Header -->
+            <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,40">
+                <StackPanel Grid.Column="0">
+                    <TextBlock Text="Network Dashboard" FontSize="36" FontWeight="Bold"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
+                        <Border Background="#22C55E" Width="8" Height="8" CornerRadius="4" VerticalAlignment="Center" Margin="0,0,8,0">
+                            <Border.Effect>
+                                <DropShadowEffect Color="#22C55E" BlurRadius="10" Opacity="0.8"/>
+                            </Border.Effect>
+                        </Border>
+                        <TextBlock Text="NODE ONLINE" Foreground="#22C55E" FontWeight="SemiBold" FontSize="14"/>
+                    </StackPanel>
+                </StackPanel>
+                
+                <Button Grid.Column="1" Classes="Action" Content="SETTINGS" Click="OnGoToSettingsClick" Width="120" Height="40"/>
+            </Grid>
+            
+            <!-- Tiles -->
+            <Grid Grid.Row="1" ColumnDefinitions="*,30,*">
+                <Button Grid.Column="0" Classes="Action" Click="OnGoToSendClick" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+                    <StackPanel VerticalAlignment="Center" Spacing="20">
+                        <Path Width="60" Height="60" Stretch="Uniform" Fill="#8B5CF6"
+                              Data="M2.25 12c0-5.385 4.365-9.75 9.75-9.75s9.75 4.365 9.75 9.75-4.365 9.75-9.75 9.75S2.25 17.385 2.25 12zm13.36-1.814a.75.75 0 10-1.22-.872l-3.236 4.53L9.53 12.22a.75.75 0 00-1.06 1.06l2.25 2.25a.75.75 0 001.14-.094l3.75-5.25z"/>
+                        <TextBlock Text="CONNECT" FontSize="32" FontWeight="Black" HorizontalAlignment="Center"/>
+                        <TextBlock Text="Connect to a remote node" Foreground="#94A3B8" HorizontalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+
+                <Button Grid.Column="2" Classes="Action" Click="OnGoToReceiveClick" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+                    <StackPanel VerticalAlignment="Center" Spacing="20">
+                        <Path Width="60" Height="60" Stretch="Uniform" Fill="#06B6D4"
+                              Data="M8.25 18.75a.75.75 0 01.75-.75h1.2a4.485 4.485 0 01-1.023-3.958.75.75 0 111.458.337 2.985 2.985 0 00.686 2.651.75.75 0 01-.264 1.25l-2.057.47a.75.75 0 01-.75-.75zM15.75 5.25a.75.75 0 01.75.75v1.2a4.485 4.485 0 011.023 3.958.75.75 0 11-1.458-.337 2.985 2.985 0 00-.686-2.651.75.75 0 01.264-1.25l2.057-.47a.75.75 0 01.75.75z"/>
+                        <TextBlock Text="RADAR" FontSize="32" FontWeight="Black" HorizontalAlignment="Center"/>
+                        <TextBlock Text="Open local network radar" Foreground="#94A3B8" HorizontalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+            </Grid>
+        </Grid>
+
+        <!-- SEND PAGE -->
+        <Grid Name="SendPage" IsVisible="False" RowDefinitions="Auto,*,Auto" Margin="60">
+            <StackPanel Grid.Row="0" Spacing="20">
+                <Button Content="← ESC" Click="OnBackToDashboardClick" Background="Transparent" Foreground="#8B5CF6" Padding="0"/>
+                <TextBlock Text="Connect to Node" FontSize="32" FontWeight="Bold"/>
+                <Border Classes="Glass" Padding="10">
+                    <Grid ColumnDefinitions="*,10,Auto">
+                        <TextBox Name="SendRecipientBox" Grid.Column="0" BorderThickness="0" Background="Transparent" 
+                                 PlaceholderText="Recipient's 24 words..." Height="40" VerticalContentAlignment="Center"/>
+                        <Button Name="SendConnectBtn" Grid.Column="2" Classes="Primary" Content="CONNECT" Click="OnSendConnectClick" Width="120" Height="40"/>
+                    </Grid>
+                </Border>
+            </StackPanel>
+            
+            <Border Grid.Row="1" Classes="Glass" Margin="0,30" Padding="20">
+                <Grid RowDefinitions="*,Auto">
+                    <ScrollViewer Grid.Row="0">
+                        <ItemsControl Name="SendMessagesList">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="local:LocalMessage">
+                                    <Border Background="#0F172A" CornerRadius="12" Padding="15" Margin="0,5" HorizontalAlignment="Left" MaxWidth="500">
+                                        <TextBlock Text="{Binding text}" TextWrapping="Wrap"/>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                    <TextBlock Name="SendStatusText" Grid.Row="1" Foreground="#94A3B8" FontSize="11" Margin="0,10,0,0"/>
+                </Grid>
+            </Border>
+            
+            <Grid Grid.Row="2" ColumnDefinitions="*,Auto" Height="60">
+                <TextBox Name="SendMessageBox" Grid.Column="0" PlaceholderText="Message payload..." VerticalContentAlignment="Center" IsEnabled="False"/>
+                <Button Name="SendDispatchBtn" Grid.Column="1" Classes="Primary" Content="SEND" Click="OnSendMessageClick" 
+                        Margin="15,0,0,0" Width="100" IsEnabled="False"/>
+            </Grid>
+        </Grid>
+
+        <!-- RECEIVE (SCANNER) PAGE -->
+        <Grid Name="ReceivePage" IsVisible="False" RowDefinitions="Auto,*,Auto" Margin="60">
+            <StackPanel Grid.Row="0" Spacing="20" Margin="0,0,0,20">
+                <Button Content="← ESC" Click="OnBackToDashboardClick" Background="Transparent" Foreground="#8B5CF6" Padding="0"/>
+                <TextBlock Text="Network RADAR" FontSize="32" FontWeight="Bold"/>
+            </StackPanel>
+
+            <Grid Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Center">
+                <!-- RADAR VISUAL -->
+                <Ellipse Width="300" Height="300" Stroke="#208B5CF6" StrokeThickness="1"/>
+                <Ellipse Width="200" Height="200" Stroke="#208B5CF6" StrokeThickness="1"/>
+                <Ellipse Width="100" Height="100" Stroke="#208B5CF6" StrokeThickness="1"/>
+                
+                <Arc Name="RadarArc" Width="300" Height="300" Stroke="#8B5CF6" StrokeThickness="4" 
+                     SweepAngle="90" StartAngle="0" VerticalAlignment="Center" HorizontalAlignment="Center">
+                    <Arc.Transitions>
+                        <Transitions>
+                            <DoubleTransition Property="Opacity" Duration="0:0:0.5"/>
+                        </Transitions>
+                    </Arc.Transitions>
+                </Arc>
+                
+                <TextBlock Text="SCANNING..." Name="ScannerStatusLabel" VerticalAlignment="Center" HorizontalAlignment="Center" 
+                           FontWeight="Bold" Foreground="#8B5CF6" Opacity="0"/>
+            </Grid>
+            
+            <StackPanel Grid.Row="2" Spacing="20">
+                <Button Name="StartScanBtn" Classes="Primary" Content="START SCAN" Click="OnStartScanClick" 
+                        Height="50" HorizontalAlignment="Stretch" 
+                        HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/>
+                
+                <ListBox Name="ScannerRequestsList" Background="Transparent" MaxHeight="200">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="local:ScannerRequest">
+                            <Border Classes="Glass" Padding="15" Margin="0,0,0,10">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <StackPanel Grid.Column="0" Spacing="5">
+                                        <TextBlock Text="CONNECTION DETECTED" FontSize="9" FontWeight="Bold" Foreground="#06B6D4"/>
+                                        <TextBlock Text="{Binding onion}" FontSize="12" FontWeight="SemiBold"/>
+                                    </StackPanel>
+                                    <Button Grid.Column="1" Classes="Primary" Content="ACCEPT" Tag="{Binding id}" Click="OnAcceptScannerClick" 
+                                            Background="#06B6D4" Height="35"/>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </StackPanel>
+        </Grid>
+
+        <!-- SETTINGS PAGE -->
+        <Grid Name="SettingsPage" IsVisible="False" RowDefinitions="Auto,*,Auto" Margin="60">
+            <StackPanel Grid.Row="0" Spacing="20" Margin="0,0,0,40">
+                <Button Content="← ESC" Click="OnBackToDashboardClick" Background="Transparent" Foreground="#8B5CF6" Padding="0"/>
+                <TextBlock Text="Identity Settings" FontSize="32" FontWeight="Bold"/>
+                <TextBlock Text="These identifiers are derived from your local secure vault." Foreground="#94A3B8"/>
+            </StackPanel>
+
+            <StackPanel Grid.Row="1" Spacing="30">
+                <Border Classes="Glass" Padding="20">
+                    <StackPanel Spacing="10">
+                        <TextBlock Text="TOR ADDRESS (.ONION)" FontSize="10" FontWeight="Bold" Foreground="#8B5CF6"/>
+                        <TextBox Name="DashOnionText" IsReadOnly="True" BorderThickness="0" Background="Transparent" 
+                                 Foreground="#E2E8F0" FontSize="16" FontWeight="SemiBold" Padding="0"/>
+                    </StackPanel>
+                </Border>
+
+                <Border Classes="Glass" Padding="20">
+                    <StackPanel Spacing="10">
+                        <TextBlock Text="PUBLIC MNEMONIC (SHAREABLE WORDS)" FontSize="10" FontWeight="Bold" Foreground="#8B5CF6"/>
+                        <TextBox Name="DashWordsText" IsReadOnly="True" BorderThickness="0" Background="Transparent" 
+                                 TextWrapping="Wrap" MaxHeight="200" Foreground="#E2E8F0" FontSize="14" Padding="0"/>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+            
+            <TextBlock Grid.Row="2" Text="Vapor Messenger v1.0.0 Stable Root" HorizontalAlignment="Center" Foreground="#444" FontSize="10"/>
+        </Grid>
+    </Grid>
+</Window>

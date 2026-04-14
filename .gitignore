@@ -1,0 +1,26 @@
+# Vapor Vault Data
+Vapor_Secure_Vault/
+vault.db.enc
+tor/
+*.db
+*.enc
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.env
+
+# .NET / Avalonia
+bin/
+obj/
+.vs/
+*.user
+*.suo
+*.sln.dotsettings.user
+AppHost.exe
+
+# OS
+.DS_Store
+Thumbs.db
