@@ -84,7 +84,9 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            ErrorText.Text = "Boot failed: " + ex.Message;
+            ErrorText.Text = "Critical Error: " + ex.Message;
+            // Ensure error is visible if it failed during boot
+            ShowPage(StartPage);
         }
     }
 

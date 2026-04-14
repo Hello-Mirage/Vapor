@@ -32,30 +32,62 @@ public class BackendClient
         if (rootDir == null)
             throw new Exception("Could not find 'vapor.py' in any parent directory.");
         
-        var psi = new ProcessStartInfo
-        {
-            FileName = "py",
-            Arguments = "vapor.py vapor_default_silent",
-            WorkingDirectory = rootDir,
-            UseShellExecute = false,
-            RedirectStandardOutput = true,
-            CreateNoWindow = true
-        };
-        _daemonProcess = Process.Start(psi);
+        // Try different python commands in order of preference
+        string[] pythonCommands = { "py", "python", "python3" };
+        string lastError = "";
 
-        // Increase timeout to 30 seconds (60 * 500ms) for slow Tor boots
-        for (int i = 0; i < 60; i++)
+        foreach (var cmd in pythonCommands)
         {
+            var psi = new ProcessStartInfo
+            {
+                FileName = cmd,
+                Arguments = "-u vapor.py vapor_default_silent", // -u for unbuffered output
+                WorkingDirectory = rootDir,
+                UseShellExecute = false,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                CreateNoWindow = true
+            };
+
             try
             {
-                var response = await _http.GetAsync($"{_baseUrl}/status");
-                if (response.IsSuccessStatusCode)
-                    return;
+                _daemonProcess = Process.Start(psi);
+                if (_daemonProcess == null) continue;
+
+                var errorBuilder = new StringBuilder();
+                _daemonProcess.ErrorDataReceived += (s, e) => { if (e.Data != null) errorBuilder.AppendLine(e.Data); };
+                _daemonProcess.BeginErrorReadLine();
+
+                // Poll for status
+                bool success = false;
+                for (int i = 0; i < 40; i++) // 20 seconds
+                {
+                    try
+                    {
+                        var response = await _http.GetAsync($"{_baseUrl}/status");
+                        if (response.IsSuccessStatusCode)
+                        {
+                            success = true;
+                            break;
+                        }
+                    }
+                    catch { }
+                    await Task.Delay(500);
+                }
+
+                if (success) return;
+
+                // If we got here, this command didn't work. Kill and try next.
+                lastError = errorBuilder.ToString();
+                StopDaemon();
             }
-            catch { /* ignore and retry */ }
-            await Task.Delay(500);
+            catch (Exception ex)
+            {
+                lastError = ex.Message;
+            }
         }
-        throw new Exception("Timed out waiting for vapor daemon to start after 30 seconds.");
+
+        throw new Exception($"Failed to start Python daemon.\n\nCommand log:\n{lastError}\n\nEnsure Python and libraries (aiohttp, stem, pynacl) are installed.");
     }
 
     public void StopDaemon()
