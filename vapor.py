@@ -45,6 +45,7 @@ class VaporDaemon:
         self.app.router.add_get('/api/scanner/polls', self.api_scanner_polls)
         self.app.router.add_post('/api/scanner/accept', self.api_scanner_accept)
         self.app.router.add_post('/api/scanner/reject', self.api_scanner_reject)
+        self.app.router.add_post('/api/identity/remake', self.api_identity_remake)
         
     async def start(self):
         # 1. Load or Generate Identity
@@ -285,6 +286,31 @@ class VaporDaemon:
         import os, signal
         os.kill(os.getpid(), signal.SIGINT)
 
+
+    async def api_identity_remake(self, request):
+        """Discards current identity and generates a new one."""
+        try:
+            log.info("Regenerating identity...")
+            new_ident = VaporIdentity.generate()
+            self.identity = new_ident
+            
+            # Save and commit
+            self.vault.save_identity(new_ident.words, new_ident.private_key, new_ident.public_key, new_ident.onion)
+            self.vault.commit_to_disk()
+            
+            # Hot-swap Tor hidden service
+            # We need to compute the keyfile string for Tor
+            new_key_content = identity_to_tor_keyfile(new_ident)
+            await self.tor.refresh_onion(new_key_content, new_ident.onion)
+            
+            return web.json_response({
+                "success": True, 
+                "onion": new_ident.onion, 
+                "words": new_ident.words
+            })
+        except Exception as e:
+            log.error(f"Remake identity failed: {e}")
+            return web.json_response({"success": False, "error": str(e)}, status=500)
 
 if __name__ == "__main__":
     import sys

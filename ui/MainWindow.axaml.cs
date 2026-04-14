@@ -210,4 +210,37 @@ public partial class MainWindow : Window
             ScannerStatusLabel.Opacity = 1;
         }
     }
+
+    private async void OnRemakeIdentityClick(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Button btn && btn.Content is StackPanel stack && stack.Children[1] is TextBlock tb)
+        {
+            if (tb.Text == "ARE YOU SURE? (CLICK AGAIN)")
+            {
+                try
+                {
+                    var result = await _client.RemakeIdentityAsync();
+                    string onion = (result.TryGetProperty("onion", out var o) ? o.GetString() : "") ?? "";
+                    
+                    DashOnionText.Text = onion;
+                    // Mnemonic is returned as a list
+                    if (result.TryGetProperty("words", out var w)) {
+                        var words = w.EnumerateArray().Select(x => x.GetString()).ToArray();
+                        DashWordsText.Text = string.Join(" ", words);
+                    }
+
+                    tb.Text = "REMAKE IDENTITY";
+                    ShowPage(DashboardPage);
+                }
+                catch
+                {
+                    tb.Text = "REMAKE IDENTITY";
+                }
+            }
+            else
+            {
+                tb.Text = "ARE YOU SURE? (CLICK AGAIN)";
+            }
+        }
+    }
 }

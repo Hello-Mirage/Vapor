@@ -125,4 +125,11 @@ public class BackendClient
         var content = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json");
         await _http.PostAsync($"{_baseUrl}/scanner/reject", content);
     }
+
+    public async Task<JsonElement> RemakeIdentityAsync()
+    {
+        var response = await _http.PostAsync($"{_baseUrl}/identity/remake", null);
+        var json = await response.Content.ReadAsStringAsync();
+        return JsonSerializer.Deserialize<JsonElement>(json);
+    }
 }
