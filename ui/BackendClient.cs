@@ -36,12 +36,17 @@ public class BackendClient
         string[] pythonCommands = { "py", "python", "python3" };
         string lastError = "";
 
+        // Default: use dev mode if we are in debug or if requested
+        bool useDevMode = true; 
+        string args = $"-u vapor.py vapor_default_silent --port 8080 --tor-port 9054";
+        if (useDevMode) args += " --dev";
+
         foreach (var cmd in pythonCommands)
         {
             var psi = new ProcessStartInfo
             {
                 FileName = cmd,
-                Arguments = "-u vapor.py vapor_default_silent", // -u for unbuffered output
+                Arguments = args, 
                 WorkingDirectory = rootDir,
                 UseShellExecute = false,
                 RedirectStandardOutput = true,

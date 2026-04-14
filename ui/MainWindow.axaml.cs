@@ -328,7 +328,7 @@ public partial class MainWindow : Window
         }
     }
 
-    private void OnStartScanClick(object? sender, RoutedEventArgs e)
+    private async void OnStartScanClick(object? sender, RoutedEventArgs e)
     {
         if (RadarArc.Classes.Contains("scanning"))
         {
@@ -341,6 +341,7 @@ public partial class MainWindow : Window
             RadarArc.Classes.Add("scanning");
             StartScanBtn.Content = "STOP SCAN";
             ScannerStatusLabel.Opacity = 1;
+            await RefreshScanner();
         }
     }
 
