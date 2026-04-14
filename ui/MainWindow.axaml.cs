@@ -22,6 +22,19 @@ public class ScannerRequest
     public string words { get; set; }
 }
 
+public class ContactSidebarItem
+{
+    public string onion { get; set; }
+}
+
+public class ChatMessageDisplay
+{
+    public string text { get; set; }
+    public string time { get; set; }
+    public string alignment { get; set; } // "Left" or "Right"
+    public string bg { get; set; } // "#1E293B" or "#1AFFFFFF"
+}
+
 public partial class MainWindow : Window
 {
     private BackendClient _client = new();
@@ -56,6 +69,7 @@ public partial class MainWindow : Window
         SendPage.IsVisible = false;
         ReceivePage.IsVisible = false;
         SettingsPage.IsVisible = false;
+        ChatPage.IsVisible = false;
         page.IsVisible = true;
     }
 
@@ -80,6 +94,7 @@ public partial class MainWindow : Window
             DashWordsText.Text = "Mnemonic:\n" + string.Join(" ", wordsArray);
 
             ShowPage(DashboardPage);
+            await RefreshContactsSidebar();
             _pollTimer.Start();
         }
         catch (Exception ex)
@@ -118,23 +133,133 @@ public partial class MainWindow : Window
 
     private async void OnSendConnectClick(object? sender, RoutedEventArgs e)
     {
-        SendStatusText.Text = "Connecting...";
+        var words = SendRecipientBox.Text ?? "";
+        if (string.IsNullOrWhiteSpace(words)) return;
+
+        ConnectingOverlay.IsVisible = true;
+        ConnectingStatus.Text = "Knocking on peer's door...";
+        
         try
         {
-            var words = SendRecipientBox.Text ?? "";
-            // We use the same backend endpoint for Tor handshakes
             var result = await _client.AddContactAsync(words);
+            bool accepted = result.TryGetProperty("accepted", out var acc) && acc.GetBoolean();
             
-            _currentOnion = result.GetProperty("onion").GetString();
-            SendStatusText.Text = "Connected to: " + _currentOnion;
-            
-            SendMessageBox.IsEnabled = true;
-            SendDispatchBtn.IsEnabled = true;
+            if (accepted)
+            {
+                _currentOnion = result.GetProperty("onion").GetString();
+                ConnectingStatus.Text = "Connection Established!";
+                await Task.Delay(1000);
+                
+                await RefreshContactsSidebar();
+                SwitchToChat(_currentOnion);
+            }
+            else
+            {
+                ConnectingStatus.Text = "Handshake rejected or timed out.";
+                await Task.Delay(2000);
+            }
         }
         catch (Exception ex)
         {
-            SendStatusText.Text = "Connection failed: check words.";
+            ConnectingStatus.Text = "Error: " + ex.Message;
+            await Task.Delay(2000);
         }
+        finally
+        {
+            ConnectingOverlay.IsVisible = false;
+        }
+    }
+
+    private void OnCancelConnectingClick(object? sender, RoutedEventArgs e)
+    {
+        ConnectingOverlay.IsVisible = false;
+    }
+
+    private void SwitchToChat(string onion)
+    {
+        _currentOnion = onion;
+        ChatPeerOnion.Text = onion;
+        ShowPage(ChatPage);
+        _ = RefreshMessages();
+    }
+
+    private async Task RefreshContactsSidebar()
+    {
+        try
+        {
+            var contacts = await _client.GetContactsAsync();
+            var list = new List<ContactSidebarItem>();
+            foreach (var c in contacts.EnumerateArray())
+            {
+                list.Add(new ContactSidebarItem { onion = c.GetProperty("onion").GetString() });
+            }
+            ContactsSidebarList.ItemsSource = list;
+        }
+        catch { }
+    }
+
+    private void OnSidebarContactChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if (ContactsSidebarList.SelectedItem is ContactSidebarItem item)
+        {
+            SwitchToChat(item.onion);
+        }
+    }
+
+    private async void OnChatSendClick(object? sender, RoutedEventArgs e)
+    {
+        if (_currentOnion == null || string.IsNullOrWhiteSpace(ChatInputBox.Text)) return;
+
+        string text = ChatInputBox.Text;
+        ChatInputBox.Text = "";
+        try
+        {
+            await _client.SendMessageAsync(_currentOnion, text);
+            await RefreshMessages();
+        }
+        catch { }
+    }
+
+    private void OnChatInputKeyDown(object? sender, Avalonia.Input.KeyEventArgs e)
+    {
+        if (e.Key == Avalonia.Input.Key.Enter)
+        {
+            OnChatSendClick(null, null);
+        }
+    }
+
+    private async Task RefreshMessages()
+    {
+        if (_currentOnion == null || !ChatPage.IsVisible) return;
+
+        try
+        {
+            var msgs = await _client.GetMessagesAsync(_currentOnion);
+            var displayList = new List<ChatMessageDisplay>();
+            
+            foreach (var m in msgs.EnumerateArray())
+            {
+                bool isMe = m.GetProperty("direction").GetString() == "sent";
+                long ts = m.GetProperty("timestamp").GetInt64();
+                var dt = DateTimeOffset.FromUnixTimeMilliseconds(ts).LocalDateTime;
+
+                displayList.Add(new ChatMessageDisplay
+                {
+                    text = m.GetProperty("text").GetString(),
+                    time = dt.ToString("HH:mm"),
+                    alignment = isMe ? "Right" : "Left",
+                    bg = isMe ? "#1E293B" : "#1AFFFFFF"
+                });
+            }
+
+            var oldSource = ChatMessagesList.ItemsSource as List<ChatMessageDisplay>;
+            if (oldSource == null || oldSource.Count != displayList.Count)
+            {
+                ChatMessagesList.ItemsSource = displayList;
+                ChatScrollViewer.ScrollToEnd();
+            }
+        }
+        catch { }
     }
 
     private async void OnSendMessageClick(object? sender, RoutedEventArgs e)
@@ -158,9 +283,9 @@ public partial class MainWindow : Window
         {
             await RefreshScanner();
         }
-        if (SendPage.IsVisible && _currentOnion != null)
+        if (ChatPage.IsVisible)
         {
-            // Potentially refresh messages here
+            await RefreshMessages();
         }
     }
 
@@ -192,6 +317,12 @@ public partial class MainWindow : Window
             {
                 await _client.AcceptScannerAsync(reqId);
                 await RefreshScanner();
+                
+                // Find the onion from the current scanner list if possible, or just refresh sidebar
+                await RefreshContactsSidebar();
+                
+                // Switch to Chat if we can find which onion it was (optional, but good UX)
+                ShowPage(DashboardPage); // Go back to dashboard so they see the contact in sidebar
             }
             catch { }
         }

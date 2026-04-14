@@ -138,6 +138,12 @@ public class BackendClient
         return JsonSerializer.Deserialize<JsonElement>(json);
     }
 
+    public async Task<JsonElement> GetMessagesAsync(string onion)
+    {
+        var response = await _http.GetStringAsync($"{_baseUrl}/messages/{onion}");
+        return JsonSerializer.Deserialize<JsonElement>(response);
+    }
+
     public async Task<JsonElement> GetScannerPollsAsync()
     {
         var response = await _http.GetStringAsync($"{_baseUrl}/scanner/polls");

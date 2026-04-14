@@ -267,6 +267,9 @@ class VaporDaemon:
             # Save updated session
             self.vault.save_session(onion, pickle.dumps(new_session))
             
+            # Store in local history (inbox table with direction='sent')
+            self.vault.store_sent(onion, text)
+            
             # Queue to Outbox
             msg = create_outbox_message(onion, envelope.to_bytes(), SendMode.STANDARD)
             self.vault.enqueue(msg)

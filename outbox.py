@@ -114,9 +114,14 @@ class Vault:
                     contact_onion TEXT NOT NULL,
                     plaintext     TEXT NOT NULL,
                     received_at   INTEGER NOT NULL,
+                    direction     TEXT NOT NULL DEFAULT 'received',
                     read          INTEGER NOT NULL DEFAULT 0,
                     pinned        INTEGER NOT NULL DEFAULT 0
                 );
+
+                -- Migration: add direction if missing
+                PRAGMA table_info(inbox);
+
 
                 CREATE TABLE IF NOT EXISTS contacts (
                     onion         TEXT PRIMARY KEY,
@@ -141,6 +146,13 @@ class Vault:
                 CREATE INDEX IF NOT EXISTS idx_inbox_read
                     ON inbox(read, pinned);
             """)
+            
+            # Simple migration for 'direction' column
+            try:
+                self._conn.execute("ALTER TABLE inbox ADD COLUMN direction TEXT NOT NULL DEFAULT 'received'")
+            except sqlite3.OperationalError:
+                pass # Already exists
+                
             self._conn.commit()
 
     # ── Identity ──────────────────────────────────────────────────
@@ -293,11 +305,23 @@ class Vault:
         with self._lock:
             self._conn.execute("""
                 INSERT OR IGNORE INTO inbox
-                    (msg_id, contact_onion, plaintext, received_at, read, pinned)
-                VALUES (?, ?, ?, ?, ?, ?)
+                    (msg_id, contact_onion, plaintext, received_at, direction, read, pinned)
+                VALUES (?, ?, ?, ?, 'received', ?, ?)
             """, (
                 msg.msg_id, msg.contact_onion, msg.plaintext,
                 msg.received_at, int(msg.read), int(msg.pinned)
+            ))
+            self._conn.commit()
+
+    def store_sent(self, contact_onion: str, plaintext: str):
+        with self._lock:
+            msg_id = str(uuid.uuid4())
+            self._conn.execute("""
+                INSERT INTO inbox
+                    (msg_id, contact_onion, plaintext, received_at, direction, read, pinned)
+                VALUES (?, ?, ?, ?, 'sent', 1, 1)
+            """, (
+                msg_id, contact_onion, plaintext, int(time.time() * 1000)
             ))
             self._conn.commit()
 
@@ -331,10 +355,11 @@ class Vault:
             self._conn.commit()
 
     def get_conversation(self, contact_onion: str) -> list[dict]:
-        """Get all messages (pinned only since unread vaporise on read)."""
+        """Get all messages (history)."""
         with self._lock:
             rows = self._conn.execute("""
-                SELECT * FROM inbox
+                SELECT plaintext as text, direction, received_at as timestamp
+                FROM inbox
                 WHERE contact_onion=?
                 ORDER BY received_at ASC
             """, (contact_onion,)).fetchall()
